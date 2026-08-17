@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Damnation Cards: Right Panel</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Open+Sans:wght@400;600&display=swap');
+
+    :root {
+      --poe-dark: #120f11;
+      --poe-stone: #2b262a;
+      --poe-gold: #cda354;
+      --poe-accent: #ff8c00;
+      --poe-red: #b0261e;
+      --poe-green: #3a8d3a;
+      --poe-border: #4a4045;
+      --damnation-red: #8b1e1e;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      background-color: var(--poe-dark);
+      background-image: 
+        radial-gradient(circle at center, rgba(20, 18, 22, 0.8) 0%, rgba(10, 8, 12, 0.9) 100%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.1'/%3E%3C/svg%3E");
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Open Sans', sans-serif;
+      color: #dcd0c3;
+      overflow: hidden;
+    }
+
+    /* Основной контейнер разделен на две колонки */
+    .main-container {
+      display: grid;
+      grid-template-columns: 1fr 350px; /* Левая часть - гибкая, Правая - фиксированная ширина */
+      gap: 2rem;
+      max-width: 1100px;
+      width: 100%;
+      height: 100%;
+      padding: 1rem;
+      box-sizing: border-box;
+    }
+
+    /* Левая колонка (Игра) */
+    .game-panel {
+      background-color: var(--poe-stone);
+      border: 2px solid var(--poe-gold);
+      box-shadow: 
+        0 0 20px rgba(205, 163, 84, 0.2),
+        inset 0 0 10px rgba(0,0,0,0.8);
+      padding: 2rem;
+      border-radius: 8px;
+      text-align: center;
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 600px;
+    }
+
+    .game-panel::before, .game-panel::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      background: var(--poe-gold);
+      border: 2px solid #000;
+      box-shadow: 0 0 5px rgba(0,0,0,0.8);
+    }
+    .game-panel::before { top: -10px; left: -10px; border-right: none; border-bottom: none; }
+    .game-panel::after { bottom: -10px; right: -10px; border-left: none; border-top: none; }
+
+    h1 {
+      font-family: 'Cinzel', serif;
+      color: var(--damnation-red);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 0.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.8), 0 0 10px rgba(139, 30, 30, 0.5);
+      font-size: 1.8rem;
+      width: 100%;
+    }
+
+    /* Правая колонка (Статистика и Симуляция) */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      height: 100%;
+      min-height: 600px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--poe-border);
+      border-radius: 8px;
+      padding: 1rem;
+      box-sizing: border-box;
+    }
+
+    .panel-header {
+      font-family: 'Cinzel', serif;
+      color: var(--poe-gold);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 1.2rem;
+      border-bottom: 1px solid var(--poe-border);
+      padding-bottom: 10px;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    /* Панель статистики сессии */
+    .session-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 5px 10px;
+      border-right: 1px solid var(--poe-border);
+      color: #fff;
+      min-width: 60px;
+    }
+    .stat-item:last-child { border-right: none; }
+    
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 2px;
+    }
+    
+    .stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--poe-gold);
+    }
+
+    /* Основной игровой блок внутри левой панели */
+    .game-area {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+      padding: 1rem;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--poe-border);
+      border-radius: 6px;
+    }
+
+    .stat-box {
+      text-align: center;
+      padding: 10px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-box.animating {
+      animation: pulseGlow 0.5s ease;
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0px rgba(255, 140, 0, 0); }
+      50% { box-shadow: 0 0 20px rgba(255, 140, 0, 0.8); }
+      100% { box-shadow: 0 0 0px rgba(255, 140, 0, 0); }
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #888;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      font-family: 'Open Sans', sans-serif;
+    }
+
+    .stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 2.5rem;
+      color: var(--poe-gold);
+      font-weight: bold;
+      line-height: 1;
+      text-shadow: 0 0 10px rgba(205, 163, 84, 0.5);
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+
+    .stat-box.animating .stat-value {
+      color: var(--damnation-red);
+      text-shadow: 0 0 15px rgba(139, 30, 30, 0.8);
+    }
+
+    .stat-limit {
+      font-size: 0.7rem;
+      color: #ff8c00;
+      margin-top: 2px;
+      font-weight: bold;
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 8px;
+      background: #3a3538;
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+      border: 1px solid var(--poe-border);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--damnation-red);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .status-bar {
+      margin: 1rem 0;
+      padding: 10px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid var(--poe-border);
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: #fff;
+      text-align: center;
+      min-height: 24px;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .log-area {
+      height: 120px;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid var(--poe-border);
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 1.5rem;
+      text-align: left;
+      font-size: 0.8rem;
+      color: #aaa;
+      font-family: 'Open Sans', sans-serif;
+      scrollbar-width: thin;
+    }
+    
+    .log-entry.win { color: var(--poe-green); font-weight: bold; }
+    .log-entry.lose { color: var(--poe-red); font-weight: bold; }
+    .log-entry.credit { color: var(--poe-accent); }
+    .log-entry.step { color: #ccc; }
+    .log-entry.refill { color: var(--damnation-red); font-weight: bold; }
+
+    select, button {
+      font-family: 'Cinzel', serif;
+      font-weight: bold;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid var(--poe-border);
+      background: var(--poe-stone);
+      color: var(--poe-gold);
+      padding: 10px;
+      transition: all 0.2s;
+    }
+
+    select {
+      width: 100%;
+      margin-bottom: 1rem;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23cda354' d='M6 0L0 6l6 6z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 10px;
+    }
+
+    button.action-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 1rem;
+      background: var(--poe-gold);
+      color: #120f11;
+      border: 2px solid #8b6b3e;
+      box-shadow: 0 4px 15px rgba(205, 163, 84, 0.4);
+    }
+
+    button.action-btn:hover:not(:disabled) {
+      background: #ffd700;
+      transform: scale(1.02);
+      box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+    }
+
+    button.action-btn:disabled {
+      background: #3a3538;
+      color: #5a5055;
+      border-color: var(--poe-border);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    button.restart-btn {
+      background: var(--poe-red);
+      color: white;
+      border-color: #8b261e;
+      display: none;
+    }
+    button.restart-btn:hover {
+      background: #d32f2f;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Стили блока симуляции */
+    .simulation-block {
+      flex-grow: 1;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--poe-border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .sim-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .sim-result-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 1rem;
+    }
+
+    .sim-stat-label {
+      font-size: 0.7rem;
+      color: #888;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .sim-stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--poe-gold);
+      text-align: center;
+    }
+    .sim-stat-win { color: var(--poe-green); }
+    .sim-stat-lose { color: var(--poe-red); }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #ffd700;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    
+    <!-- ЛЕВАЯ КОЛОНКА: ОСНОВНАЯ ИГРА -->
+    <div class="game-panel">
+      <h1>DAMNATION CARDS</h1>
+
+      <div class="game-area">
+        <div class="status-bar" id="status-message">Выберите стопку карт «Проклятие» и бросьте кости!</div>
+
+        <div class="stats-grid">
+          <div class="stat-box" id="hand-box">
+            <div class="stat-label">Ваша рука</div>
+            <div class="stat-value" id="hand-value">0</div>
+            <div class="stat-limit">Лимит: 8</div>
+          </div>
+          <div class="stat-box" id="credit-box">
+            <div class="stat-label">Карты Проклятия</div>
+            <div class="stat-value" id="credit-value">0</div>
+            <div class="stat-limit">В запасе</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.5rem; text-align: center;">
+          <div style="font-size: 0.9rem; color: #888; margin-bottom: 5px;">Цель: собрать 16 карт «Проклятие» (Рука + Запас)</div>
+          <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+        </div>
+
+        <div class="log-area" id="log-area">
+          <!-- История ходов -->
+        </div>
+
+        <div class="input-group">
+          <select id="user-input" onchange="prepareGame()">
+            <option value="" disabled selected>Выберите стопку «Проклятие»...</option>
+            <option value="1">1 Карта (Искра)</option>
+            <option value="2">2 Карты (Пламя)</option>
+            <option value="3">3 Карты (Огонь)</option>
+            <option value="4">4 Карты (Пылающий гнев)</option>
+            <option value="5">5 Карты (Адское пламя)</option>
+            <option value="6">6 Карты (Вечное горение)</option>
+            <option value="7">7 Карты (Инферно)</option>
+            <option value="8">8 Карты (Абсолютное проклятие)</option>
+          </select>
+        </div>
+
+        <button id="play-btn" class="action-btn" onclick="nextStep()" disabled>Бросить кости</button>
+        <button id="restart-btn" class="action-btn restart-btn" onclick="resetGame()">Начать заново</button>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: СТАТИСТИКА И СИМУЛЯЦИЯ -->
+    <div class="right-panel">
+      
+      <!-- Блок статистики сессии -->
+      <div class="panel-header">Статистика сессии</div>
+      <div class="session-stats">
+        <div class="stat-item">
+          <div class="stat-label">Победы</div>
+          <div class="stat-value" id="total-wins">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Поражения</div>
+          <div class="stat-value" id="total-losses">0</div>
+        </div>
+        <div class="stat-item" style="border-right: none;">
+          <div class="stat-label">Серия</div>
+          <div class="stat-value" id="current-streak">0</div>
+        </div>
+      </div>
+
+      <!-- Блок симуляции -->
+      <div class="panel-header">Лаборатория Стратегии</div>
+      <div class="simulation-block">
+        <p style="color: #aaa; font-size: 0.85rem; margin-bottom: 1rem; text-align: center;">
+          Выберите начальное число и запустите симуляцию 100 игр, чтобы узнать статистику побед.
+        </p>
+        
+        <div class="sim-controls">
+          <select id="sim-input" style="min-width: 140px;">
+            <option value="1">1 Карта</option>
+            <option value="2">2 Карты</option>
+            <option value="3">3 Карты</option>
+            <option value="4">4 Карты</option>
+            <option value="5">5 Карты</option>
+            <option value="6">6 Карты</option>
+            <option value="7">7 Карты</option>
+            <option value="8" selected>8 Карты</option>
+          </select>
+          <button id="sim-btn" class="action-btn" onclick="runSimulation()" style="width: auto; padding: 10px 20px;">
+            Запустить (100 игр)
+            <span id="sim-spinner" class="loading-spinner" style="display:none;"></span>
+          </button>
+        </div>
+
+        <div class="sim-result-box">
+          <div>
+            <div class="sim-stat-label">Победы</div>
+            <div class="sim-stat-value sim-stat-win" id="sim-wins">0</div>
+          </div>
+          <div>
+            <div class="sim-stat-label">Поражения</div>
+            <div class="sim-stat-value sim-stat-lose" id="sim-losses">0</div>
+          </div>
+          <div>
+            <div class="sim-stat-label">Процент</div>
+            <div class="sim-stat-value" id="sim-percent">0%</div>
+          </div>
+          <div>
+            <div class="sim-stat-label">Ср. ходов</div>
+            <div class="sim-stat-value" id="sim-avg-turns">0</div>
+          </div>
+          <div>
+            <div class="sim-stat-label">Макс. запас</div>
+            <div class="sim-stat-value" id="sim-max-credit">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- ПЕРЕМЕННЫЕ ИГРЫ ---
+    let handCount = 0; 
+    let creditCount = 0; 
+    let isGameActive = false;
+    
+    // Счетчики сессии
+    let sessionWins = 0;
+    let sessionLosses = 0;
+    let currentStreak = 0;
+
+    const LIMIT = 8;
+    const TARGET = 16; 
+    
+    // Элементы DOM (Игра)
+    const LOG_AREA = document.getElementById('log-area');
+    const STATUS_MSG = document.getElementById('status-message');
+    const HAND_VAL = document.getElementById('hand-value');
+    const CREDIT_VAL = document.getElementById('credit-value');
+    const PROGRESS_BAR = document.getElementById('progress-bar');
+    const PLAY_BTN = document.getElementById('play-btn');
+    const RESTART_BTN = document.getElementById('restart-btn');
+    const SELECT_INPUT = document.getElementById('user-input');
+    
+    const TOTAL_WINS = document.getElementById('total-wins');
+    const TOTAL_LOSSES = document.getElementById('total-losses');
+    const CURRENT_STREAK = document.getElementById('current-streak');
+    
+    const HAND_BOX = document.getElementById('hand-box');
+    const CREDIT_BOX = document.getElementById('credit-box');
+
+    // Элементы симуляции
+    const SIM_INPUT = document.getElementById('sim-input');
+    const SIM_BTN = document.getElementById('sim-btn');
+    const SIM_SPINNER = document.getElementById('sim-spinner');
+    const SIM_WINS = document.getElementById('sim-wins');
+    const SIM_LOSSES = document.getElementById('sim-losses');
+    const SIM_PERCENT = document.getElementById('sim-percent');
+    const SIM_AVG = document.getElementById('sim-avg-turns');
+    const SIM_MAX_CREDIT = document.getElementById('sim-max-credit');
+
+    // --- ФУНКЦИИ ОБНОВЛЕНИЯ ---
+    function updateSessionStats() {
+      TOTAL_WINS.textContent = sessionWins;
+      TOTAL_LOSSES.textContent = sessionLosses;
+      CURRENT_STREAK.textContent = currentStreak;
+    }
+
+    function updateUI() {
+      HAND_VAL.textContent = handCount;
+      CREDIT_VAL.textContent = creditCount;
+      
+      const total = handCount + creditCount;
+      const percent = Math.min((total / TARGET) * 100, 100);
+      PROGRESS_BAR.style.width = percent + '%';
+    }
+
+    function animateTransfer(fromEl, toEl, amount) {
+      fromEl.classList.add('animating');
+      toEl.classList.add('animating');
+      setTimeout(() => {
+        fromEl.classList.remove('animating');
+        toEl.classList.remove('animating');
+      }, 500);
+    }
+
+    // --- ЛОГИКА ИГРЫ (ДЛЯ РЕЖИМА PLAY) ---
+    function refillHand() {
+      if (handCount < LIMIT && creditCount > 0) {
+        const needed = LIMIT - handCount;
+        const take = Math.min(needed, creditCount);
+        
+        const oldHand = handCount;
+        const oldCredit = creditCount;
+        
+        creditCount -= take;
+        handCount += take;
+        
+        addLog(`🔥 АВТО-ПЕРЕЛИВ: Из запаса взято ${take} карт «Проклятие».<br>Рука: ${oldHand} → ${handCount}. Запас: ${oldCredit} → ${creditCount}.`, 'refill');
+        
+        animateTransfer(CREDIT_BOX, HAND_BOX, take);
+        
+        return true;
+      }
+      return false;
+    }
+
+    function prepareGame() {
+      const val = parseInt(SELECT_INPUT.value);
+      if (val > 0 && val <= LIMIT) {
+        handCount = val;
+        creditCount = 0;
+        isGameActive = true;
+        
+        SELECT_INPUT.disabled = true;
+        PLAY_BTN.disabled = false;
+        RESTART_BTN.style.display = 'none';
+        
+        refillHand();
+        
+        updateUI();
+        LOG_AREA.innerHTML = '';
+        
+        STATUS_MSG.textContent = `Вы выбрали ${val} карт «Проклятие». Готовы испытать судьбу?`;
+        STATUS_MSG.style.color = '#fff';
+        
+        addLog(`Старт: В руке ${handCount} карт. Лимит: 8.`, 'step');
+      }
+    }
+
+    function nextStep() {
+      if (!isGameActive) return;
+
+      const randomMultiplier = Math.random() * 2;
+      const roundedMultiplier = Math.round(randomMultiplier * 10) / 10;
+
+      let potentialNewHand = handCount * roundedMultiplier;
+      potentialNewHand = Math.round(potentialNewHand);
+
+      let logText = "";
+      let logType = "step";
+
+      if (potentialNewHand > LIMIT) {
+        const excess = potentialNewHand - LIMIT; 
+        creditCount += excess;
+        handCount = LIMIT; 
+        
+        logText = `×${roundedMultiplier} → Было ${handCount}, стало ${potentialNewHand}! ПЕРЕБОР!<br>🔥 +${excess} карт «Проклятие» в запас. В руке: 8.`;
+        logType = "credit";
+        
+        addLog(logText, logType);
+        
+        updateUI();
+        checkWinCondition();
+        return;
+      }
+
+      if (potentialNewHand <= 0) {
+        handCount = 0; 
+        
+        if (creditCount > 0) {
+          const takeFromCredit = Math.min(creditCount, LIMIT); 
+          creditCount -= takeFromCredit;
+          handCount = takeFromCredit; 
+          
+          logText = `×${roundedMultiplier} → Карты уничтожены!<br>🔥 Использовано ${takeFromCredit} карт из запаса. В руке: ${handCount}.`;
+          logType = "credit";
+          
+          addLog(logText, logType);
+          
+          animateTransfer(CREDIT_BOX, HAND_BOX, takeFromCredit);
+          
+          updateUI();
+          checkWinCondition();
+          return;
+        } else {
+          logText = `×${roundedMultiplier} → Карты уничтожены. Запаса нет. ПРОКЛЯТИЕ ПОГЛОТИЛО ВАС!`;
+          logType = "lose";
+          addLog(logText, logType);
+          endGame(false);
+          return;
+        }
+      }
+
+      handCount = potentialNewHand;
+      logText = `×${roundedMultiplier} → В руке стало ${handCount}.`;
+      logType = "step";
+      
+      addLog(logText, logType);
+      
+      if (refillHand()) {
+         // Лог и анимация уже внутри refillHand
+      }
+      
+      updateUI();
+      checkWinCondition();
+    }
+
+    function checkWinCondition() {
+      const total = handCount + creditCount;
+      if (total >= TARGET) {
+        STATUS_MSG.textContent = "ПОБЕДА! Вы собрали 16 карт «Проклятие»!";
+        STATUS_MSG.style.color = "#3a8d3a";
+        addLog("ВЫ ПОБЕДИЛИ! Судьба благосклонна!", "win");
+        endGame(true);
+      }
+    }
+
+    function endGame(isWin) {
+      isGameActive = false;
+      PLAY_BTN.disabled = true;
+      RESTART_BTN.style.display = 'block';
+      
+      if (isWin) {
+        sessionWins++;
+        currentStreak++;
+      } else {
+        sessionLosses++;
+        currentStreak = 0;
+      }
+      
+      updateSessionStats();
+    }
+
+    function resetGame() {
+      handCount = 0;
+      creditCount = 0;
+      isGameActive = false;
+      
+      LOG_AREA.innerHTML = '';
+      HAND_VAL.textContent = '0';
+      CREDIT_VAL.textContent = '0';
+      PROGRESS_BAR.style.width = '0%';
+      
+      STATUS_MSG.textContent = "Выберите стопку карт «Проклятие» и бросьте кости!";
+      STATUS_MSG.style.color = '#fff';
+      
+      SELECT_INPUT.disabled = false;
+      SELECT_INPUT.value = "";
+      PLAY_BTN.disabled = true;
+      RESTART_BTN.style.display = 'none';
+    }
+
+    function addLog(text, type) {
+      const div = document.createElement('div');
+      div.innerHTML = text;
+      div.className = `log-entry ${type}`;
+      LOG_AREA.appendChild(div);
+      LOG_AREA.scrollTop = LOG_AREA.scrollHeight;
+    }
+
+    // --- ЛОГИКА СИМУЛЯЦИИ ---
+    function runSimulation() {
+      const startNum = parseInt(SIM_INPUT.value);
+      const totalGames = 100;
+      
+      let wins = 0;
+      let losses = 0;
+      let totalTurns = 0;
+      let maxCreditEver = 0;
+
+      SIM_BTN.disabled = true;
+      SIM_SPINNER.style.display = 'inline-block';
+
+      setTimeout(() => {
+        for (let i = 0; i < totalGames; i++) {
+          const result = simulateSingleGame(startNum);
+          if (result.win) {
+            wins++;
+          } else {
+            losses++;
+          }
+          totalTurns += result.turns;
+          if (result.maxCredit > maxCreditEver) {
+            maxCreditEver = result.maxCredit;
+          }
+        }
+
+        SIM_WINS.textContent = wins;
+        SIM_LOSSES.textContent = losses;
+        const percent = ((wins / totalGames) * 100).toFixed(1);
+        SIM_PERCENT.textContent = percent + '%';
+        SIM_AVG.textContent = (totalTurns / totalGames).toFixed(1);
+        SIM_MAX_CREDIT.textContent = maxCreditEver;
+
+        SIM_BTN.disabled = false;
+        SIM_SPINNER.style.display = 'none';
+      }, 100);
+    }
+
+    function simulateSingleGame(startNum) {
+      let h = startNum;
+      let c = 0;
+      let turns = 0;
+      let maxCredit = 0;
+      let isActive = true;
+
+      while (isActive) {
+        turns++;
+        
+        // 1. Авто-добор
+        if (h < LIMIT && c > 0) {
+          const needed = LIMIT - h;
+          const take = Math.min(needed, c);
+          c -= take;
+          h += take;
+        }
+
+        // 2. Бросок
+        const rand = Math.random() * 2;
+        const mult = Math.round(rand * 10) / 10;
+        let potentialH = Math.round(h * mult);
+
+        // 3. Перебор
+        if (potentialH > LIMIT) {
+          const excess = potentialH - LIMIT;
+          c += excess;
+          if (c > maxCredit) maxCredit = c;
+          h = LIMIT;
+        } 
+        // 4. Падение в 0
+        else if (potentialH <= 0) {
+          h = 0;
+          if (c > 0) {
+            const take = Math.min(c, LIMIT);
+            c -= take;
+            h = take;
+          } else {
+            return { win: false, turns: turns, maxCredit: maxCredit };
+          }
+        } 
+        // 5. Обычный ход
+        else {
+          h = potentialH;
+        }
+
+        // 6. Победа
+        if ((h + c) >= TARGET) {
+          return { win: true, turns: turns, maxCredit: maxCredit };
+        }
+      }
+      return { win: false, turns: turns, maxCredit: maxCredit };
+    }
+  </script>
+</body>
+</html>
